@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜猜誰是0 | 限時二選一挑戰</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Playfair Display, Inter 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        serif: ['Playfair Display', 'Noto Sans TC', 'serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F5',
+                        latte: '#F2ECE6',
+                        cocoa: '#3E3631',
+                        taupe: '#8C7E74',
+                        sage: {
+                            light: '#EEF4F0',
+                            DEFAULT: '#6B9080',
+                            dark: '#4F6D60',
+                        },
+                        rose: {
+                            light: '#F9EFEF',
+                            DEFAULT: '#C87E7E',
+                            dark: '#A45E5E',
+                        },
+                        blush: '#F4E8E3',
+                        lavender: '#EFEBF5',
+                    },
+                    boxShadow: {
+                        'soft': '0 12px 32px -8px rgba(62, 54, 49, 0.08), 0 4px 12px -4px rgba(62, 54, 49, 0.04)',
+                        'card': '0 20px 45px -15px rgba(62, 54, 49, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF7F5;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(244, 232, 227, 0.65) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 235, 245, 0.6) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #3E3631;
+        }
+
+        /* 卡片進場與切換動畫 */
+        .fade-slide-in {
+            animation: fadeSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.985);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 選項卡片溫柔上浮效果 */
+        .option-card {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.25s ease,
+                        background-color 0.25s ease;
+        }
+        .option-card:not(:disabled):hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 34px -10px rgba(62, 54, 49, 0.12);
+        }
+        .option-card:not(:disabled):active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        /* 進度條平滑漸層 */
+        .progress-gradient {
+            background: linear-gradient(90deg, #E3CFC7 0%, #C8A99B 50%, #A98E80 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blush selection:text-cocoa">
+
+    <!-- 極簡 INS 風頂部標題列（無任何編輯按鈕） -->
+    <header class="w-full pt-8 pb-4 px-4 sm:px-6 text-center">
+        <div class="max-w-3xl mx-auto flex flex-col items-center">
+            <span class="inline-block text-[11px] font-semibold tracking-[0.26em] uppercase text-taupe mb-2">
+                Minimalist Binary Quiz
+            </span>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-cocoa tracking-wide">
+                猜猜誰是0
+            </h1>
+            <div class="w-10 h-[1.5px] bg-[#D8CBC1] my-3 rounded-full"></div>
+            <p class="text-xs sm:text-sm text-taupe tracking-wide">
+                直覺與邏輯的二選一挑戰 · 共 10 題
+            </p>
+        </div>
+    </header>
+
+    <!-- 主遊戲內容區 -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-3 pb-14 sm:px-6 flex flex-col justify-center">
+
+        <!-- 測驗卡片 -->
+        <section id="quizCard" class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-card border border-[#EDE5DE] p-6 sm:p-10 fade-slide-in">
+            
+            <!-- 膠囊進度條與題型標籤 -->
+            <div class="mb-7">
+                <div class="flex items-center justify-between mb-3 gap-2">
+                    <span id="qTypeBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold tracking-wide border">
+                        文字題
+                    </span>
+                    <span id="qCounter" class="text-xs sm:text-sm font-medium text-taupe tracking-wider">
+                        01 <span class="text-[#D2C6BC]">/ 10</span>
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-latte rounded-full overflow-hidden p-[1px]">
+                    <div id="progressFill" class="h-full progress-gradient rounded-full transition-all duration-500 ease-out" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <!-- 題目標題 -->
+            <div class="text-center mb-7 sm:mb-9">
+                <h2 id="qText" class="text-xl sm:text-2xl font-semibold text-cocoa leading-relaxed tracking-wide">
+                    題目載入中...
+                </h2>
+            </div>
+
+            <!-- 拍立得／限動感 兩個選項卡片 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+                <button id="optBtn0" onclick="selectAnswer(0)" class="option-card group relative flex flex-col items-center justify-center p-5 sm:p-6 min-h-[210px] sm:min-h-[250px] rounded-3xl border border-[#EAE1DA] bg-[#FFFCFA] hover:border-[#C8B7AA] text-center focus:outline-none focus:ring-4 focus:ring-blush cursor-pointer">
+                    <!-- JS 動態填入內容 -->
+                </button>
+                <button id="optBtn1" onclick="selectAnswer(1)" class="option-card group relative flex flex-col items-center justify-center p-5 sm:p-6 min-h-[210px] sm:min-h-[250px] rounded-3xl border border-[#EAE1DA] bg-[#FFFCFA] hover:border-[#C8B7AA] text-center focus:outline-none focus:ring-4 focus:ring-blush cursor-pointer">
+                    <!-- JS 動態填入內容 -->
+                </button>
+            </div>
+
+            <!-- 回饋訊息與下一題按鈕 -->
+            <div class="mt-8 pt-6 border-t border-[#F0E8E1] flex flex-col sm:flex-row items-center justify-between gap-4 min-h-[68px]">
+                <div id="feedbackMsg" class="text-sm sm:text-base font-medium flex items-center gap-2 text-center sm:text-left"></div>
+                <button id="btnNext" onclick="nextQuestion()" class="hidden w-full sm:w-auto px-7 py-3 rounded-full bg-cocoa hover:bg-[#2F2824] text-cream text-sm font-medium tracking-wider shadow-soft transition-all duration-200 flex items-center justify-center gap-2 sm:ml-auto cursor-pointer">
+                    <span>下一題</span>
+                    <span class="text-xs">→</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- INS 風格可截圖分享的結算成績卡片 -->
+        <section id="resultCard" class="hidden fade-slide-in">
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-card border border-[#EDE5DE] overflow-hidden max-w-md mx-auto">
+                <!-- 頂部奶油裝飾條 -->
+                <div class="h-2.5 progress-gradient w-full"></div>
+
+                <div class="p-8 sm:p-10 text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blush/80 text-3xl mb-5 shadow-inner">
+                        ✨
+                    </div>
+
+                    <p class="text-[11px] font-semibold tracking-[0.28em] uppercase text-taupe mb-2">
+                        Quiz Result Card
+                    </p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-cocoa mb-2">
+                        挑戰完成
+                    </h2>
+                    <p id="resultBadge" class="inline-block px-3.5 py-1 rounded-full bg-latte text-taupe text-xs font-medium mb-7">
+                        答題表現
+                    </p>
+
+                    <!-- 分數展示框 -->
+                    <div class="bg-cream rounded-2xl border border-[#ECE3DC] py-7 px-6 mb-7">
+                        <div class="flex items-baseline justify-center gap-1.5 mb-2">
+                            <span id="finalScore" class="font-serif text-6xl font-bold text-cocoa tracking-tight">0</span>
+                            <span class="text-base font-medium text-taupe">/ 100</span>
+                        </div>
+                        <p id="resultDesc" class="text-sm text-taupe">
+                            你在 10 題中答對了 0 題
+                        </p>
+                    </div>
+
+                    <p class="text-xs text-[#A89A90] mb-6 tracking-wide">
+                        猜猜誰是0 · 截圖分享你的挑戰結果
+                    </p>
+
+                    <button onclick="restartQuiz()" class="w-full py-3.5 px-6 rounded-full bg-cocoa hover:bg-[#2F2824] text-cream text-sm font-medium tracking-widest shadow-soft transition-all duration-200 cursor-pointer">
+                        重新挑戰
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾極簡標語 -->
+    <footer class="py-5 text-center text-[11px] text-[#B3A69C] tracking-widest uppercase">
+        Designed for Play · Guess Which Is Zero
+    </footer>
+
+    <script>
+        // 固定且唯讀的 10 道題目資料
+        const questions = [
+            { type: '數學', q: '第一題(數學題)', optA: '已知三次函數 f(x) = x^3 - 6x^2 + 9x + 2，求它在 x = 2 時的二階導數 f\'\'(2) = ', optB: '已知三次函數 f(x) = 2x^3 - 3x^2 + x，求 f\'(1) = ', imgA: '', imgB: '', ans: 0 },
+            { type: '文字', q: '第二題(文字題)', optA: ' صفر', optB: 'واحد ', imgA: '', imgB: '', ans: 0 },
+            { type: '圖片', q: '第三題(圖片題)', optA: '', optB: '', imgA: 'IMG_5527.jpeg', imgB: 'IMG_5526.jpeg', ans: 0 },
+            { type: '數學', q: '第四題(數學題)', optA: '已知函數 f(x) = x^3 - 3x^2 + 4，求 f\'(2) = ', optB: '求函數 f(x) = x^2 - 2x + 3 在 x = 2 時的切線斜率 f\'(2) = ', imgA: '', imgB: '', ans: 0 },
+            { type: '文字', q: '第五題(文字題)', optA: '영', optB: '일곱', imgA: '', imgB: '', ans: 0 },
+            { type: '文字', q: '第六題(文字題)', optA: 'れい', optB: 'ろく', imgA: '', imgB: '', ans: 0 },
+            { type: '數學', q: '第七題(數學題)', optA: '已知三次函數 f(x) = x^3 + 2x - 1，求 f\'(1) = ?', optB: '已知三次函數 f(x) = x^3 - 3x + 5，求它在 x = -1 時的切線斜率 f\'(-1) = ?', imgA: '', imgB: '', ans: 1 },
+            { type: '圖片', q: '第八題(圖片題)', optA: '', optB: '', imgA: 'IMG_5411.jpeg', imgB: 'IMG_4412.jpeg', ans: 0 },
+            { type: '圖片', q: '第九題(圖片題)', optA: '', optB: '', imgA: 'IMG_5003.jpeg', imgB: 'IMG_5003 2.jpeg', ans: 1 },
+            { type: '67', q: '第十題(魔王題)', optA: '', optB: '', imgA: 'IMG_0501.jpeg', imgB: 'IMG_0503.jpeg', ans: 1 }
+        ];
+
+        // 遊戲狀態變數
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // 取得題型對應的 INS 柔和標籤樣式
+        function getTypeBadgeStyle(type) {
+            if (type === '數學') {
+                return { text: '✦ 數學題', cls: 'bg-[#F8F1E7] text-[#8E7052] border-[#E8DACA]' };
+            }
+            if (type === '圖片') {
+                return { text: '◎ 圖片題', cls: 'bg-sage-light text-sage-dark border-[#D3E2D8]' };
+            }
+            if (type === '67') {
+                return { text: '👑 魔王題', cls: 'bg-lavender text-[#6D5B87] border-[#DDD4EB]' };
+            }
+            return { text: '✎ 文字題', cls: 'bg-blush text-[#8C6458] border-[#E7D4CC]' };
+        }
+
+        // 當本地圖片尚未放置於同資料夾時，優雅切換成 INS 風預留框
+        function handleImgError(imgEl, filename) {
+            imgEl.onerror = null;
+            const wrapper = imgEl.parentElement;
+            if (!wrapper) return;
+            wrapper.innerHTML = `
+                <div class="w-full h-40 sm:h-48 rounded-2xl bg-latte/70 border border-dashed border-[#D6C9BE] flex flex-col items-center justify-center px-4 text-center">
+                    <span class="text-2xl mb-2 opacity-60">🖼️</span>
+                    <span class="text-[11px] uppercase tracking-widest text-taupe/80 mb-1">Image File</span>
+                    <span class="text-xs font-medium text-cocoa/80 break-all">${escapeHtml(filename)}</span>
+                </div>
+            `;
+        }
+
+        // 渲染當前題目
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            answered = false;
+
+            // 重新觸發卡片淡入滑動動畫
+            const quizCard = document.getElementById('quizCard');
+            quizCard.classList.remove('fade-slide-in');
+            void quizCard.offsetWidth;
+            quizCard.classList.add('fade-slide-in');
+
+            // 更新進度條與題號
+            const pct = ((currentIndex + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            const displayNum = String(currentIndex + 1).padStart(2, '0');
+            document.getElementById('qCounter').innerHTML = `${displayNum} <span class="text-[#D2C6BC]">/ ${questions.length}</span>`;
+
+            // 更新題型標籤
+            const badge = document.getElementById('qTypeBadge');
+            const badgeStyle = getTypeBadgeStyle(q.type);
+            badge.textContent = badgeStyle.text;
+            badge.className = `inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold tracking-wide border ${badgeStyle.cls}`;
+
+            // 更新題目文字
+            document.getElementById('qText').textContent = q.q;
+
+            // 建構拍立得感選項內容
+            const buildOptionHTML = (label, text, img) => {
+                const badgeHTML = `
+                    <span class="absolute top-3.5 left-3.5 w-7 h-7 rounded-full bg-cream border border-[#E5DBD2] text-taupe text-xs font-serif font-semibold flex items-center justify-center group-hover:bg-cocoa group-hover:text-cream group-hover:border-cocoa transition-colors duration-200 z-10">
+                        ${label}
+                    </span>
+                `;
+
+                const imgHTML = img ? `
+                    <div class="w-full flex items-center justify-center ${text ? 'mb-3.5' : ''} pt-4">
+                        <img src="${escapeHtml(img)}" alt="選項 ${label}" onerror="handleImgError(this, '${escapeJsString(img)}')" class="max-h-48 sm:max-h-56 w-auto max-w-full object-contain rounded-2xl shadow-sm bg-white p-1.5 border border-[#EFE7DF]">
+                    </div>
+                ` : '';
+
+                const textHTML = text ? `
+                    <span class="text-base sm:text-lg font-medium text-cocoa leading-relaxed break-words w-full px-2 pt-3">
+                        ${escapeHtml(text)}
+                    </span>
+                ` : '';
+
+                return badgeHTML + imgHTML + textHTML;
+            };
+
+            const btn0 = document.getElementById('optBtn0');
+            const btn1 = document.getElementById('optBtn1');
+            const baseBtnCls = 'option-card group relative flex flex-col items-center justify-center p-5 sm:p-6 min-h-[210px] sm:min-h-[250px] rounded-3xl border border-[#EAE1DA] bg-[#FFFCFA] hover:border-[#C8B7AA] text-center focus:outline-none focus:ring-4 focus:ring-blush cursor-pointer';
+
+            btn0.className = baseBtnCls;
+            btn0.disabled = false;
+            btn0.innerHTML = buildOptionHTML('A', q.optA, q.imgA);
+
+            btn1.className = baseBtnCls;
+            btn1.disabled = false;
+            btn1.innerHTML = buildOptionHTML('B', q.optB, q.imgB);
+
+            document.getElementById('feedbackMsg').innerHTML = '';
+            document.getElementById('btnNext').classList.add('hidden');
+        }
+
+        // 選擇答案與顯示溫柔回饋色
+        function selectAnswer(choice) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentIndex];
+            const btn0 = document.getElementById('optBtn0');
+            const btn1 = document.getElementById('optBtn1');
+            const feedback = document.getElementById('feedbackMsg');
+
+            btn0.disabled = true;
+            btn1.disabled = true;
+            btn0.classList.remove('hover:border-[#C8B7AA]', 'cursor-pointer');
+            btn1.classList.remove('hover:border-[#C8B7AA]', 'cursor-pointer');
+
+            const correctClasses = ['border-sage', 'bg-sage-light', 'ring-2', 'ring-sage/20'];
+            const wrongClasses = ['border-rose', 'bg-rose-light', 'ring-2', 'ring-rose/20'];
+            const dimClasses = ['opacity-55'];
+
+            if (choice === q.ans) {
+                score++;
+                const chosenBtn = document.getElementById(`optBtn${choice}`);
+                const otherBtn = document.getElementById(`optBtn${choice === 0 ? 1 : 0}`);
+                chosenBtn.classList.remove('border-[#EAE1DA]', 'bg-[#FFFCFA]');
+                chosenBtn.classList.add(...correctClasses);
+                otherBtn.classList.add(...dimClasses);
+                feedback.innerHTML = '<span class="text-sage-dark font-semibold">● 答對了，直覺滿分！</span>';
+            } else {
+                const chosenBtn = document.getElementById(`optBtn${choice}`);
+                const rightBtn = document.getElementById(`optBtn${q.ans}`);
+                chosenBtn.classList.remove('border-[#EAE1DA]', 'bg-[#FFFCFA]');
+                chosenBtn.classList.add(...wrongClasses);
+                rightBtn.classList.remove('border-[#EAE1DA]', 'bg-[#FFFCFA]');
+                rightBtn.classList.add(...correctClasses);
+                const rightLabel = q.ans === 0 ? '選項 A' : '選項 B';
+                feedback.innerHTML = `<span class="text-rose-dark font-semibold">● 差一點點！正確答案是 ${rightLabel}</span>`;
+            }
+
+            const btnNext = document.getElementById('btnNext');
+            btnNext.querySelector('span').textContent = currentIndex === questions.length - 1 ? '查看結算成績' : '下一題';
+            btnNext.classList.remove('hidden');
+        }
+
+        // 前往下一題或結算
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResult();
+            }
+        }
+
+        // 顯示 INS 風結算卡片
+        function showResult() {
+            document.getElementById('quizCard').classList.add('hidden');
+            const resultCard = document.getElementById('resultCard');
+            resultCard.classList.remove('hidden');
+
+            const finalScore = score * 10;
+            document.getElementById('finalScore').textContent = finalScore;
+            document.getElementById('resultDesc').textContent = `你在 ${questions.length} 題中答對了 ${score} 題`;
+
+            let badgeText = '再接再厲，下次會更好';
+            if (finalScore === 100) badgeText = '滿分傳奇 · 零之大師';
+            else if (finalScore >= 80) badgeText = '超高敏銳度 · 太強了';
+            else if (finalScore >= 60) badgeText = '表現不錯 · 很有潛力';
+            document.getElementById('resultBadge').textContent = badgeText;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 重新挑戰
+        function restartQuiz() {
+            currentIndex = 0;
+            score = 0;
+            document.getElementById('resultCard').classList.add('hidden');
+            document.getElementById('quizCard').classList.remove('hidden');
+            renderQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // HTML 轉義
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // JS 字串屬性轉義
+        function escapeJsString(text) {
+            if (text === null || text === undefined) return '';
+            return String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // 啟動遊戲
+        window.addEventListener('DOMContentLoaded', renderQuestion);
+    </script>
+</body>
+</html>
